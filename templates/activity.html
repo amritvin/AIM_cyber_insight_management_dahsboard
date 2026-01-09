@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .activity-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 1.5rem;
+        padding: 1.5rem;
+        backdrop-filter: blur(8px);
+    }
+
+    .stat-val {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin: 0.5rem 0;
+        background: linear-gradient(135deg, var(--primary-light), #fff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .stat-label {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    .spike-up {
+        color: #10b981;
+    }
+
+    .spike-down {
+        color: #f43f5e;
+    }
+
+    .chart-container {
+        grid-column: span 2;
+        min-height: 400px;
+    }
+
+    @media (max-width: 1024px) {
+        .chart-container {
+            grid-column: span 1;
+        }
+    }
+
+    .ranking-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .ranking-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 0.75rem;
+        border: 1px solid var(--glass-border);
+    }
+
+    .ranking-name {
+        font-weight: 600;
+    }
+
+    .ranking-count {
+        background: var(--primary-dark);
+        padding: 0.2rem 0.6rem;
+        border-radius: 2rem;
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header" style="margin-bottom: 3rem;">
+    <div>
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Threat Intelligence Center</h1>
+        <p style="color: var(--text-muted);">Real-time metrics and behavioral analysis</p>
+    </div>
+</div>
+
+<div class="activity-grid">
+    <!-- Today's Count -->
+    <div class="stat-card">
+        <div class="stat-label">Articles Today</div>
+        <div class="stat-val">{{ today_count }}</div>
+        <div class="stat-label" style="text-transform: none; display: flex; align-items: center; gap: 0.5rem;">
+            {% if spike_percent >= 0 %}
+            <span class="spike-up"><i class="fas fa-arrow-up"></i> {{ spike_percent }}%</span>
+            {% else %}
+            <span class="spike-down"><i class="fas fa-arrow-down"></i> {{ spike_percent|abs }}%</span>
+            {% endif %}
+            <span>vs 14-day average ({{ avg_per_day }})</span>
+        </div>
+    </div>
+
+    <!-- Security Pulse / Risk Metrics -->
+    <div class="stat-card">
+        <div class="stat-label" style="margin-bottom: 1rem;">Security Pulse (Last 50)</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            {% for kw, count in risk_keywords.items() %}
+            <a href="{{ url_for('main.activity', keyword=kw) }}"
+                style="background: rgba(255, 255, 255, 0.05); padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--glass-border); flex: 1; min-width: 100px; text-align: center; text-decoration: none; color: inherit; transition: transform 0.2s, background 0.2s;">
+                <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">{{ kw }}</div>
+                <div
+                    style="font-size: 1.25rem; font-weight: 700; color: {% if count > 0 %}var(--accent){% else %}var(--text-muted){% endif %};">
+                    {{ count }}</div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Weekly Top Source -->
+    <a href="{% if weekly_top %}{{ url_for('main.activity', source=weekly_top[0]) }}{% else %}#{% endif %}"
+        class="stat-card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+        <div class="stat-label">Top Source (7 Days)</div>
+        {% if weekly_top %}
+        <div style="font-size: 1.2rem; font-weight: 700; margin-top: 1rem; color: var(--primary-light);">{{
+            weekly_top[0] }}</div>
+        <div style="color: var(--text-muted); font-size: 0.8rem;">{{ weekly_top[1] }} articles this week</div>
+        {% else %}
+        <div style="margin-top: 1rem; color: var(--text-muted);">No data for this week</div>
+        {% endif %}
+    </a>
+
+    <!-- Trending Malware Families -->
+    <div class="stat-card" style="grid-row: span 2;">
+        <div class="stat-label" style="margin-bottom: 1.5rem;">Trending Malware Families</div>
+        <div class="ranking-list">
+            {% for family, count in trending_families %}
+            <a href="{{ url_for('main.activity', family=family) }}" class="ranking-item"
+                style="border-left: 3px solid var(--primary); text-decoration: none; color: inherit; transition: border-color 0.3s, background 0.3s;">
+                <span class="ranking-name">{{ family }}</span>
+                <span class="ranking-count" style="background: var(--accent);">{{ count }} hits</span>
+            </a>
+            {% endfor %}
+            {% if not trending_families %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No major families detected in recent feed.</p>
+            {% endif %}
+        </div>
+        {% if selected_family or selected_source or selected_keyword %}
+        <div style="margin-top: 1.5rem; text-align: center;">
+            <a href="{{ url_for('main.activity') }}"
+                style="color: var(--text-muted); font-size: 0.8rem; text-decoration: none;">
+                <i class="fas fa-times"></i> Clear All Filters
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Activity Graph -->
+    <div class="stat-card chart-container" style="grid-column: span 2;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <div class="stat-label">14-Day Activity Feed</div>
+            <div
+                style="font-size: 0.75rem; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 0.4rem;">
+                <i class="fas fa-circle" style="font-size: 0.5rem; animation: pulse 2s infinite;"></i> LIVE
+            </div>
+        </div>
+        <div style="height: 300px;">
+            <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Active Source Distribution (Moved here to balance grid) -->
+    <div class="stat-card" style="grid-column: span 1;">
+        <div class="stat-label" style="margin-bottom: 1.5rem;">Source Distribution</div>
+        <div class="ranking-list">
+            {% for source, count in source_stats[:6] %}
+            <a href="{{ url_for('main.activity', source=source) }}" class="ranking-item"
+                style="text-decoration: none; color: inherit; transition: background 0.2s;">
+                <span class="ranking-name">{{ source[:20] }}{% if source|length > 20 %}...{% endif %}</span>
+                <span class="ranking-count">{{ count }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if filtered_articles %}
+<div class="source-panel" style="margin-top: 3rem; border: none; background: transparent; padding: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2 style="margin: 0; display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem;">
+            <span style="background: var(--primary); width: 4px; height: 24px; border-radius: 2px;"></span>
+            Showing articles for: <span style="color: var(--primary-light);">{{ filter_label }}</span>
+        </h2>
+        <a href="{{ url_for('main.activity') }}"
+            style="color: var(--text-muted); font-size: 0.9rem; text-decoration: none; background: rgba(255,255,255,0.05); padding: 0.5rem 1rem; border-radius: 2rem; border: 1px solid var(--glass-border); transition: all 0.3s;">
+            <i class="fas fa-times"></i> Clear Filter
+        </a>
+    </div>
+
+    <div class="article-grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
+        {% for article in filtered_articles %}
+        {% set text = (article.title + " " + (article.description or "")).lower() %}
+        {% set threat = 'INFO' %}
+        {% if 'critical' in text or 'emergency' in text or 'zero-day' in text %}{% set threat = 'CRITICAL' %}
+        {% elif 'exploit' in text or 'ransomware' in text %}{% set threat = 'HIGH' %}
+        {% elif 'vulnerability' in text or 'malware' in text %}{% set threat = 'MEDIUM' %}{% endif %}
+
+        <article class="article-card" style="height: auto; display: flex; flex-direction: column;">
+            {% if article.thumbnail_url %}
+            <div style="height: 160px; overflow: hidden; position: relative;">
+                <img src="{{ article.thumbnail_url }}" alt="" style="width: 100%; height: 100%; object-fit: cover;">
+                <div style="position: absolute; top: 1rem; right: 1rem;">
+                    <span
+                        style="background: {% if threat == 'CRITICAL' %}#f43f5e{% elif threat == 'HIGH' %}#f59e0b{% elif threat == 'MEDIUM' %}#3b82f6{% else %}#10b981{% endif %}; 
+                          padding: 0.25rem 0.6rem; border-radius: 0.5rem; font-size: 0.7rem; font-weight: 800; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                        {{ threat }}
+                    </span>
+                </div>
+            </div>
+            {% else %}
+            <div
+                style="height: 120px; background: linear-gradient(45deg, var(--primary-dark), rgba(99,102,241,0.1)); display: flex; align-items: center; justify-content: center; position: relative;">
+                <i class="fas fa-microchip" style="font-size: 2.5rem; color: rgba(255,255,255,0.1);"></i>
+                <div style="position: absolute; top: 1rem; right: 1rem;">
+                    <span
+                        style="background: {% if threat == 'CRITICAL' %}#f43f5e{% elif threat == 'HIGH' %}#f59e0b{% elif threat == 'MEDIUM' %}#3b82f6{% else %}#10b981{% endif %}; 
+                          padding: 0.25rem 0.6rem; border-radius: 0.5rem; font-size: 0.7rem; font-weight: 800; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                        {{ threat }}
+                    </span>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="article-content" style="padding: 1.25rem; flex-grow: 1; display: flex; flex-direction: column;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.75rem;">
+                    <span class="article-source" style="margin: 0;">{{ article.source_name }}</span>
+                    <a href="{{ url_for('main.broadcast_article', id=article.id) }}" title="Broadcast to Telegram"
+                        style="color: var(--accent); opacity: 0.7; transition: opacity 0.3s;">
+                        <i class="fas fa-paper-plane"></i>
+                    </a>
+                </div>
+                <h3 style="margin-bottom: 0.75rem; line-height: 1.4;">
+                    <a href="{{ article.link }}" target="_blank" class="article-title"
+                        style="font-size: 1.1rem; text-decoration: none; color: inherit;">
+                        {{ article.title }}
+                    </a>
+                </h3>
+                <p class="article-excerpt"
+                    style="font-size: 0.9rem; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 1.5rem;">
+                    {{ article.description|striptags|truncate(150) }}
+                </p>
+                <div
+                    style="margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">
+                        <i class="far fa-clock"></i> {{ article.published.strftime('%b %d, %H:%M') }}
+                    </span>
+                    <a href="{{ article.link }}" target="_blank"
+                        style="font-size: 0.75rem; color: var(--primary-light); text-decoration: none; font-weight: 600;">
+                        READ MORE <i class="fas fa-arrow-right" style="font-size: 0.65rem;"></i>
+                    </a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+// Graph initialization
+const ctx = document.getElementById('activityChart').getContext('2d');
+const activityChart = new Chart(ctx, {
+type: 'line',
+data: {
+labels: {{ graph_labels|tojson }},
+datasets: [{
+label: 'Articles',
+data: {{ graph_values|tojson }},
+borderColor: '#6366f1',
+backgroundColor: 'rgba(99, 102, 241, 0.1)',
+fill: true,
+tension: 0.4,
+borderWidth: 3,
+pointBackgroundColor: '#6366f1',
+pointBorderColor: 'rgba(255,255,255,0.8)',
+pointHoverRadius: 6,
+pointRadius: 4
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: {
+legend: { display: false },
+tooltip: {
+backgroundColor: 'rgba(15, 23, 42, 0.9)',
+titleFont: { family: 'Outfit', size: 13 },
+bodyFont: { family: 'Inter', size: 12 },
+padding: 10,
+displayColors: false,
+callbacks: {
+label: function(context) {
+return context.parsed.y + ' articles detected';
+}
+}
+}
+},
+scales: {
+y: {
+beginAtZero: true,
+grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+ticks: { color: '#64748b', font: { size: 10 }, stepSize: 1 }
+},
+x: {
+grid: { display: false, drawBorder: false },
+ticks: { color: '#64748b', font: { size: 10 } }
+}
+}
+}
+});
+{% endblock %}

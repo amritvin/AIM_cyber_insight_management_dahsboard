@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .about-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .hero-section {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 2rem;
+        backdrop-filter: blur(12px);
+        margin-bottom: 3rem;
+    }
+
+    .author-image {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        margin: 0 auto 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        color: white;
+        box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+    }
+
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-top: 3rem;
+    }
+
+    .feature-card {
+        padding: 1.5rem;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 1rem;
+        transition: transform 0.3s ease;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary-light);
+    }
+
+    .feature-card i {
+        font-size: 1.5rem;
+        color: var(--primary-light);
+        margin-bottom: 1rem;
+    }
+
+    .quote {
+        font-style: italic;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+        margin: 2rem 0;
+        position: relative;
+        padding: 0 2rem;
+    }
+
+    .quote::before,
+    .quote::after {
+        content: '"';
+        font-size: 3rem;
+        font-family: serif;
+        position: absolute;
+        color: var(--primary);
+        opacity: 0.3;
+    }
+
+    .quote::before {
+        left: 0;
+        top: -1rem;
+    }
+
+    .quote::after {
+        right: 0;
+        bottom: -2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-container">
+    <div class="hero-section">
+        <div class="author-image">
+            <i class="fas fa-user-tie"></i>
+        </div>
+        <h1 style="font-size: 3rem; margin-bottom: 0.5rem;">Amritanand C.</h1>
+        <p style="color: var(--primary-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.2em;">Lead
+            Developer</p>
+
+        <div class="quote">
+            Good, Better and Best. Never let it rest, until your good becomes better and better becomes best!
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 1.5rem; margin-top: 2rem;">
+            <a href="https://amritvin.github.io/" target="_blank" class="btn btn-primary">
+                <i class="fas fa-globe"></i> Portfolio
+            </a>
+            <a href="https://github.com/amritvin" target="_blank" class="btn btn-outline">
+                <i class="fab fa-github"></i> GitHub
+            </a>
+        </div>
+    </div>
+
+    <div class="source-panel" style="margin-bottom: 3rem;">
+        <h2 style="margin-bottom: 1.5rem;">About Amritvin Dashboard</h2>
+        <p style="color: var(--text-muted); font-size: 1.1rem; line-height: 1.8;">
+            Amritvin Dashboard is a premium, high-performance RSS aggregation platform designed for real-time
+            cybersecurity intelligence.
+            Built with modularity and speed in mind, it empowers researchers and enthusiasts to track global security
+            trends
+            through a seamless, glassmorphic interface.
+        </p>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <i class="fas fa-bolt"></i>
+                <h3 style="margin-bottom: 0.5rem;">Real-time Updates</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Instant Socket.io powered notifications as new
+                    threats emerge.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fab fa-telegram-plane"></i>
+                <h3 style="margin-bottom: 0.5rem;">Telegram Sync</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Fully automated broadcasting to customized
+                    channels.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-history"></i>
+                <h3 style="margin-bottom: 0.5rem;">Timeline Archive</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Granular filtering by year, month, and week for
+                    historical analysis.</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-magic"></i>
+                <h3 style="margin-bottom: 0.5rem;">Smart Extraction</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Automated thumbnail scraping for a rich visual
+                    experience.</p>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+        &copy; 2026 Amritvin Dashboard. Crafted with passion by Amritanand C.
+    </div>
+</div>
+{% endblock %}

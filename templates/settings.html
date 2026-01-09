@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="header">
+    <div>
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">Settings</h1>
+        <p style="color: var(--text-muted);">Manage your RSS sources and system controls</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+    <!-- Feed Management -->
+    <div class="source-panel">
+        <h3 style="margin-bottom: 1.5rem;">Add New Source</h3>
+        <form action="{{ url_for('main.add_feed') }}" method="POST"
+            style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+            <input type="url" name="url" placeholder="https://example.com/rss" required
+                style="flex: 1; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--bg-dark); color: white;">
+            <button type="submit" class="btn btn-primary">Add Feed</button>
+        </form>
+
+        <h3 style="margin-bottom: 1.5rem;">Active Feeds</h3>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            {% for feed in feeds %}
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--bg-dark); border-radius: 0.5rem; border: 1px solid var(--border);">
+                <div>
+                    <div style="font-weight: 600;">{{ feed.name or feed.url }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ feed.url }}</div>
+                </div>
+                <a href="{{ url_for('main.delete_feed', id=feed.id) }}" style="color: #f87171;" title="Delete Feed"
+                    onclick="return confirm('Are you sure you want to delete this feed and all its articles?')">
+                    <i class="fas fa-trash"></i>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- System Controls & Telegram -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+        <div class="source-panel">
+            <h3 style="margin-bottom: 1.5rem;">System Controls</h3>
+            <!-- ... existing fetch interval form ... -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <form action="{{ url_for('main.save_system_config') }}" method="POST"
+                    style="display: flex; align-items: flex-end; gap: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border);">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; margin-bottom: 0.25rem;">Fetch Interval (minutes)</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">How often the
+                            background service checks for new articles.</div>
+                        <input type="number" name="fetch_interval" placeholder="15" min="1" max="1440"
+                            value="{{ config.get('fetch_interval', '15') }}"
+                            style="width: 100%; padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--bg-dark); color: white;">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1rem;">Update</button>
+                </form>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem;">
+                    <div>
+                        <div style="font-weight: 600;">Background Service</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Current Status: {% if service_running
+                            %}Running{% else %}Stopped{% endif %}</div>
+                    </div>
+                    <a href="{{ url_for('main.toggle_service') }}"
+                        class="btn {% if service_running %}btn-outline{% else %}btn-primary{% endif %}">
+                        {% if service_running %}Stop Service{% else %}Start Service{% endif %}
+                    </a>
+                </div>
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                    <div>
+                        <div style="font-weight: 600;">Force Refresh</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Immediately fetch updates from all
+                            active sources.</div>
+                    </div>
+                    <a href="{{ url_for('main.force_update') }}" class="btn btn-outline">
+                        Refresh Now
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Windows Integration -->
+        <div class="source-panel">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+                <div>
+                    <h3>Windows Integration</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">
+                        Control how the dashboard interacts with your system.
+                    </p>
+                </div>
+                <span class="status-badge {% if startup_active %}status-on{% else %}status-off{% endif %}"
+                    style="margin: 0;">
+                    <i class="fas fa-circle"></i>
+                    <span>{% if startup_active %}ENABLED{% else %}DISABLED{% endif %}</span>
+                </span>
+            </div>
+
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 0.75rem; border: 1px solid var(--border);">
+                <div>
+                    <div style="font-weight: 600;">Run on Startup</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); max-width: 250px;">
+                        Automatically launch the dashboard silently in the background when you log in.
+                    </div>
+                </div>
+                <a href="{{ url_for('main.toggle_startup') }}"
+                    class="btn {% if startup_active %}btn-outline{% else %}btn-primary{% endif %}"
+                    style="padding: 0.6rem 1.2rem;">
+                    {% if startup_active %}Disable{% else %}Enable{% endif %}
+                </a>
+            </div>
+        </div>
+
+        <div class="source-panel">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+                <div>
+                    <h3>Telegram Integration</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">
+                        Broadcast new articles to a Telegram group.
+                    </p>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+                    <span
+                        class="status-badge {% if config.get('telegram_service_enabled') == 'true' %}status-on{% else %}status-off{% endif %}"
+                        style="margin: 0;">
+                        <i class="fas fa-circle"></i>
+                        <span>{% if config.get('telegram_service_enabled') == 'true' %}LIVE{% else %}OFF{% endif
+                            %}</span>
+                    </span>
+                    <a href="{{ url_for('main.toggle_telegram_service') }}" class="btn btn-primary"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                        {% if config.get('telegram_service_enabled') == 'true' %}Stop Broadcast{% else %}Start
+                        Broadcast{% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <form action="{{ url_for('main.save_telegram_config') }}" method="POST"
+                style="display: flex; flex-direction: column; gap: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <label style="font-size: 0.85rem; font-weight: 600;">Bot Token</label>
+                    <input type="password" name="bot_token" placeholder="123456789:ABCDEF..."
+                        value="{{ config.get('telegram_bot_token', '') }}"
+                        style="padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--bg-dark); color: white;">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <label style="font-size: 0.85rem; font-weight: 600;">Group Chat ID</label>
+                    <input type="text" name="chat_id" placeholder="-100123456789"
+                        value="{{ config.get('telegram_chat_id', '') }}"
+                        style="padding: 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--bg-dark); color: white;">
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-outline" style="flex: 1;">Save Changes</button>
+                    <a href="{{ url_for('main.test_telegram') }}" class="btn btn-outline" style="flex: 1;">
+                        <i class="fas fa-paper-plane"></i> Test
+                    </a>
+                </div>
+            </form>
+
+            {% if failed_articles %}
+            <h4 style="margin-bottom: 1rem; color: #f87171;">Failed Broadcasts</h4>
+            <div
+                style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 300px; overflow-y: auto; padding-right: 0.5rem;">
+                {% for article in failed_articles %}
+                <div
+                    style="padding: 0.75rem; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 0.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                        <div style="flex: 1;">
+                            <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">{{ article.title
+                                }}</div>
+                            <div style="font-size: 0.75rem; color: #f87171;">Error: {{ article.telegram_error }}</div>
+                        </div>
+                        <a href="{{ url_for('main.retry_telegram', id=article.id) }}" class="btn btn-primary"
+                            style="padding: 0.3rem 0.6rem; font-size: 0.7rem;">
+                            <i class="fas fa-redo"></i> Retry
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
